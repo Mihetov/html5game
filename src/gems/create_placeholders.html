@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head><title>Generate Gem Placeholders</title></head>
+<body>
+<h1>Генератор placeholder изображений для кристаллов</h1>
+<p>Откройте консоль разработчика (F12) и скопируйте данные base64 для каждого файла.</p>
+<script>
+const colors = ['#FF4444', '#4444FF', '#44FF44', '#FFFF44', '#FF44FF', '#FF8844', '#44FFFF'];
+const names = ['gem1', 'gem2', 'gem3', 'gem4', 'gem5', 'gem6', 'gem7'];
+
+function createPlaceholder(color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 40;
+    canvas.height = 40;
+    const ctx = canvas.getContext('2d');
+    
+    // Gradient background
+    const gradient = ctx.createRadialGradient(20, 20, 0, 20, 20, 20);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, adjustColor(color, -40));
+    
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(20, 20, 18, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Shine effect
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    ctx.beginPath();
+    ctx.arc(14, 14, 6, 0, Math.PI * 2);
+    ctx.fill();
+    
+    return canvas.toDataURL('image/png');
+}
+
+function adjustColor(color, amount) {
+    const num = parseInt(color.replace('#', ''), 16);
+    const r = Math.max(0, Math.min(255, (num >> 16) + amount));
+    const g = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amount));
+    const b = Math.max(0, Math.min(255, (num & 0x0000FF) + amount));
+    return '#' + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+}
+
+names.forEach((name, i) => {
+    const dataUrl = createPlaceholder(colors[i]);
+    console.log(`${name}.png: ${dataUrl}`);
+    
+    // Create download link
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `${name}.png`;
+    a.textContent = `Скачать ${name}.png`;
+    a.style.display = 'block';
+    a.style.margin = '10px';
+    document.body.appendChild(a);
+});
+</script>
+</body>
+</html>
