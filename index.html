@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3 в ряд - Игра</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 95%;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .score-container {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 10px 20px;
+            border-radius: 15px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .level-container {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 10px 20px;
+            border-radius: 15px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .moves-container {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            padding: 10px 20px;
+            border-radius: 15px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 3px;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 10px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.8);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .cell:hover {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 1);
+        }
+
+        .cell.selected {
+            background: rgba(255, 215, 0, 0.8);
+            transform: scale(1.15);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+        }
+
+        .cell.matched {
+            animation: matchAnimation 0.5s ease-out;
+        }
+
+        .cell.falling {
+            animation: fallAnimation 0.5s ease-out;
+        }
+
+        @keyframes matchAnimation {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.8; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        @keyframes fallAnimation {
+            0% { transform: translateY(-50px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-new-game {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-new-game:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-leaderboard {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-leaderboard:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(240, 147, 251, 0.4);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            animation: modalSlide 0.3s ease-out;
+        }
+
+        @keyframes modalSlide {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        .modal p {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+            color: white;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 500px) {
+            .game-container {
+                padding: 10px;
+            }
+
+            .cell {
+                font-size: 22px;
+            }
+
+            .score-container,
+            .level-container,
+            .moves-container {
+                font-size: 14px;
+                padding: 8px 12px;
+            }
+
+            button {
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading" class="loading">
+        <div class="loading-spinner"></div>
+        <p>Загрузка игры...</p>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="game-over-modal" class="modal">
+        <div class="modal-content">
+            <h2>🎮 Игра окончена!</h2>
+            <p>Ваш счет: <span id="final-score">0</span></p>
+            <p>Уровень: <span id="final-level">1</span></p>
+            <div class="modal-buttons">
+                <button class="btn-new-game" onclick="startNewGame()">Играть снова</button>
+                <button class="btn-leaderboard" onclick="showLeaderboard()">Таблица лидеров</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Complete Modal -->
+    <div id="level-complete-modal" class="modal">
+        <div class="modal-content">
+            <h2>🎉 Уровень пройден!</h2>
+            <p>Счет: <span id="level-score">0</span></p>
+            <div class="modal-buttons">
+                <button class="btn-new-game" onclick="nextLevel()">Следующий уровень</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Game Container -->
+    <div class="game-container">
+        <div class="header">
+            <div class="score-container">
+                💎 Счет: <span id="score">0</span>
+            </div>
+            <div class="level-container">
+                ⭐ Уровень: <span id="level">1</span>
+            </div>
+            <div class="moves-container">
+                🔄 Ходы: <span id="moves">20</span>
+            </div>
+        </div>
+
+        <div id="game-board"></div>
+
+        <div class="buttons">
+            <button class="btn-new-game" onclick="startNewGame()">Новая игра</button>
+            <button class="btn-leaderboard" onclick="showLeaderboard()">Лидеры</button>
+        </div>
+    </div>
+
+    <!-- Yandex Games SDK -->
+    <script async src="/sdk.js" onload="initSDK()"></script>
+    <script>
+        // Game state
+        let gameState = {
+            score: 0,
+            level: 1,
+            moves: 20,
+            board: [],
+            selectedCell: null,
+            isProcessing: false,
+            targetScore: 1000
+        };
+
+        const gems = ['💎', '❤️', '⭐', '🔶', '🟢', '🟣'];
+        const BOARD_SIZE = 8;
+
+        // Yandex SDK variables
+        let ysdk = null;
+        let player = null;
+        let lb = null;
+
+        // Initialize Yandex SDK
+        async function initSDK() {
+            try {
+                YaGames.init().then(ysdkInstance => {
+                    console.log('Yandex SDK initialized');
+                    ysdk = ysdkInstance;
+                    
+                    // Initialize player
+                    ysdk.getPlayer().then(_player => {
+                        player = _player;
+                        console.log('Player initialized:', player.getName());
+                        
+                        // Load leaderboard
+                        player.getLeaderboards().then(_lb => {
+                            lb = _lb;
+                            console.log('Leaderboard initialized');
+                        });
+                    }).catch(err => {
+                        console.log('Player not available:', err);
+                    });
+
+                    // Hide loading screen
+                    document.getElementById('loading').style.display = 'none';
+                    
+                    // Start the game
+                    initGame();
+                });
+            } catch (error) {
+                console.error('SDK initialization error:', error);
+                document.getElementById('loading').style.display = 'none';
+                initGame();
+            }
+        }
+
+        // Show fullscreen ad
+        function showAd(callback) {
+            if (ysdk) {
+                ysdk.adv.showFullscreenAdv({
+                    callbacks: {
+                        onClose: function(wasShown) {
+                            console.log('Ad closed');
+                            if (callback) callback();
+                        },
+                        onError: function(error) {
+                            console.log('Ad error:', error);
+                            if (callback) callback();
+                        }
+                    }
+                });
+            } else {
+                if (callback) callback();
+            }
+        }
+
+        // Save score to Yandex Leaderboard
+        function saveScore(score) {
+            if (player && lb) {
+                lb.setLeaderboardScore('Leaderboard', score).then(() => {
+                    console.log('Score saved to leaderboard');
+                }).catch(err => {
+                    console.log('Error saving score:', err);
+                });
+            }
+        }
+
+        // Show leaderboard
+        function showLeaderboard() {
+            if (player && lb) {
+                lb.getLeaderboardPlayers('Leaderboard').then(data => {
+                    console.log('Leaderboard data:', data);
+                    alert('Таблица лидеров доступна в консоли разработчика!');
+                }).catch(err => {
+                    console.log('Error getting leaderboard:', err);
+                    alert('Таблица лидеров будет доступна после публикации игры!');
+                });
+            } else {
+                alert('Таблица лидеров будет доступна после подключения к Яндекс Играм!');
+            }
+        }
+
+        // Initialize game
+        function initGame() {
+            createBoard();
+            updateUI();
+        }
+
+        // Create game board
+        function createBoard() {
+            gameState.board = [];
+            for (let row = 0; row < BOARD_SIZE; row++) {
+                gameState.board[row] = [];
+                for (let col = 0; col < BOARD_SIZE; col++) {
+                    let gem;
+                    do {
+                        gem = getRandomGem();
+                    } while (
+                        (col >= 2 && gameState.board[row][col-1] === gem && gameState.board[row][col-2] === gem) ||
+                        (row >= 2 && gameState.board[row-1][col] === gem && gameState.board[row-2][col] === gem)
+                    );
+                    gameState.board[row][col] = gem;
+                }
+            }
+            renderBoard();
+        }
+
+        // Get random gem
+        function getRandomGem() {
+            return gems[Math.floor(Math.random() * gems.length)];
+        }
+
+        // Render board
+        function renderBoard() {
+            const boardElement = document.getElementById('game-board');
+            boardElement.innerHTML = '';
+
+            for (let row = 0; row < BOARD_SIZE; row++) {
+                for (let col = 0; col < BOARD_SIZE; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.textContent = gameState.board[row][col];
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.addEventListener('click', handleCellClick);
+                    boardElement.appendChild(cell);
+                }
+            }
+        }
+
+        // Handle cell click
+        function handleCellClick(e) {
+            if (gameState.isProcessing || gameState.moves <= 0) return;
+
+            const row = parseInt(e.target.dataset.row);
+            const col = parseInt(e.target.dataset.col);
+
+            if (!gameState.selectedCell) {
+                gameState.selectedCell = { row, col };
+                e.target.classList.add('selected');
+            } else {
+                const prevRow = gameState.selectedCell.row;
+                const prevCol = gameState.selectedCell.col;
+                
+                document.querySelector(`[data-row="${prevRow}"][data-col="${prevCol}"]`).classList.remove('selected');
+                
+                if (Math.abs(row - prevRow) + Math.abs(col - prevCol) === 1) {
+                    swapGems(prevRow, prevCol, row, col);
+                }
+                
+                gameState.selectedCell = null;
+            }
+        }
+
+        // Swap gems
+        async function swapGems(row1, col1, row2, col2) {
+            gameState.isProcessing = true;
+
+            // Swap in data
+            [gameState.board[row1][col1], gameState.board[row2][col2]] = 
+            [gameState.board[row2][col2], gameState.board[row1][col1]];
+            
+            renderBoard();
+            
+            await sleep(300);
+
+            const matches = findMatches();
+            
+            if (matches.length > 0) {
+                gameState.moves--;
+                await processMatches(matches);
+            } else {
+                // Swap back if no matches
+                [gameState.board[row1][col1], gameState.board[row2][col2]] = 
+                [gameState.board[row2][col2], gameState.board[row1][col1]];
+                renderBoard();
+                gameState.isProcessing = false;
+            }
+
+            updateUI();
+            checkGameState();
+        }
+
+        // Find matches
+        function findMatches() {
+            const matches = new Set();
+
+            // Horizontal matches
+            for (let row = 0; row < BOARD_SIZE; row++) {
+                for (let col = 0; col < BOARD_SIZE - 2; col++) {
+                    const gem = gameState.board[row][col];
+                    if (gem === gameState.board[row][col+1] && gem === gameState.board[row][col+2]) {
+                        matches.add(`${row},${col}`);
+                        matches.add(`${row},${col+1}`);
+                        matches.add(`${row},${col+2}`);
+                    }
+                }
+            }
+
+            // Vertical matches
+            for (let col = 0; col < BOARD_SIZE; col++) {
+                for (let row = 0; row < BOARD_SIZE - 2; row++) {
+                    const gem = gameState.board[row][col];
+                    if (gem === gameState.board[row+1][col] && gem === gameState.board[row+2][col]) {
+                        matches.add(`${row},${col}`);
+                        matches.add(`${row+1},${col}`);
+                        matches.add(`${row+2},${col}`);
+                    }
+                }
+            }
+
+            return Array.from(matches).map(str => {
+                const [row, col] = str.split(',').map(Number);
+                return { row, col };
+            });
+        }
+
+        // Process matches
+        async function processMatches(matches) {
+            // Mark matched cells
+            matches.forEach(({ row, col }) => {
+                const cell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+                if (cell) cell.classList.add('matched');
+            });
+
+            await sleep(500);
+
+            // Remove matches and calculate score
+            let matchCount = matches.length;
+            gameState.score += matchCount * 10 * gameState.level;
+
+            // Clear matched cells
+            matches.forEach(({ row, col }) => {
+                gameState.board[row][col] = null;
+            });
+
+            // Drop gems
+            dropGems();
+            renderBoard();
+
+            await sleep(300);
+
+            // Fill empty spaces
+            fillEmptySpaces();
+            renderBoard();
+
+            await sleep(300);
+
+            // Check for chain reactions
+            const newMatches = findMatches();
+            if (newMatches.length > 0) {
+                await processMatches(newMatches);
+            } else {
+                gameState.isProcessing = false;
+            }
+
+            updateUI();
+        }
+
+        // Drop gems
+        function dropGems() {
+            for (let col = 0; col < BOARD_SIZE; col++) {
+                let emptyRow = BOARD_SIZE - 1;
+                for (let row = BOARD_SIZE - 1; row >= 0; row--) {
+                    if (gameState.board[row][col] !== null) {
+                        gameState.board[emptyRow][col] = gameState.board[row][col];
+                        if (emptyRow !== row) {
+                            gameState.board[row][col] = null;
+                        }
+                        emptyRow--;
+                    }
+                }
+            }
+        }
+
+        // Fill empty spaces
+        function fillEmptySpaces() {
+            for (let row = 0; row < BOARD_SIZE; row++) {
+                for (let col = 0; col < BOARD_SIZE; col++) {
+                    if (gameState.board[row][col] === null) {
+                        gameState.board[row][col] = getRandomGem();
+                    }
+                }
+            }
+        }
+
+        // Update UI
+        function updateUI() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('moves').textContent = gameState.moves;
+        }
+
+        // Check game state
+        function checkGameState() {
+            if (gameState.score >= gameState.targetScore) {
+                // Level complete
+                document.getElementById('level-score').textContent = gameState.score;
+                document.getElementById('level-complete-modal').style.display = 'flex';
+            } else if (gameState.moves <= 0) {
+                // Game over
+                document.getElementById('final-score').textContent = gameState.score;
+                document.getElementById('final-level').textContent = gameState.level;
+                document.getElementById('game-over-modal').style.display = 'flex';
+                
+                // Save score
+                saveScore(gameState.score);
+                
+                // Show ad after game over
+                setTimeout(() => showAd(), 1000);
+            }
+        }
+
+        // Start new game
+        function startNewGame() {
+            document.getElementById('game-over-modal').style.display = 'none';
+            gameState.score = 0;
+            gameState.level = 1;
+            gameState.moves = 20;
+            gameState.targetScore = 1000;
+            gameState.isProcessing = false;
+            gameState.selectedCell = null;
+            
+            createBoard();
+            updateUI();
+        }
+
+        // Next level
+        function nextLevel() {
+            document.getElementById('level-complete-modal').style.display = 'none';
+            gameState.level++;
+            gameState.moves = 20;
+            gameState.targetScore = gameState.score + 1000 * gameState.level;
+            gameState.isProcessing = false;
+            gameState.selectedCell = null;
+            
+            createBoard();
+            updateUI();
+        }
+
+        // Sleep helper
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Handle fallback if SDK doesn't load
+        window.onload = function() {
+            if (!window.YaGames) {
+                console.log('YaGames SDK not available, starting game without SDK');
+                document.getElementById('loading').style.display = 'none';
+                initGame();
+            }
+        };
+    </script>
+</body>
+</html>
